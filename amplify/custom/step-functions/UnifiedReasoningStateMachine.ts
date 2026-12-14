@@ -4,7 +4,7 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks'
 import { Construct } from 'constructs';
 import { Duration } from 'aws-cdk-lib/core';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
-import { Role, ServicePrincipal, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam'
+import { ManagedPolicy, Role, ServicePrincipal, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam'
 
 import { UnifiedReasoning } from '../resource';
 
@@ -24,12 +24,8 @@ export class UnifiedReasoningStateMachine extends Construct {
     const mediaConvertRole = new Role(this, 'MediaConvertRole', {
       assumedBy: new ServicePrincipal('mediaconvert.amazonaws.com'),
     });
-    mediaConvertRole.addManagedPolicy({
-      managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonAPIGatewayInvokeFullAccess'
-    });
-    mediaConvertRole.addManagedPolicy({
-      managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonS3FullAccess'
-    });
+    mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonAPIGatewayInvokeFullAccess'));
+    mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonS3FullAccess'));
 
     // Lambda functions
     const unifiedReasoning = new UnifiedReasoning(this, "UnifiedReasoningFunc", {

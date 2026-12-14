@@ -4,7 +4,7 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks'
 import { Construct } from 'constructs';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
 import { MakeShortTemplate, CreateBackground } from '../resource';
-import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import { ManagedPolicy, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 
 
 type GenerateShortStateMachineProps = {
@@ -22,12 +22,8 @@ export class GenerateShortStateMachine extends Construct {
       const mediaConvertRole = new Role(this, 'MediaConvertRole', {
         assumedBy: new ServicePrincipal('mediaconvert.amazonaws.com'),
       });
-      mediaConvertRole.addManagedPolicy({
-        managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonAPIGatewayInvokeFullAccess'
-      });
-      mediaConvertRole.addManagedPolicy({
-        managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonS3FullAccess'
-      });
+      mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonAPIGatewayInvokeFullAccess'));
+      mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonS3FullAccess'));
 
       // lambda
       const createBackgroundFunc = new CreateBackground(this, "CreateBackgroundFunc", {bucket: props.bucket})
