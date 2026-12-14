@@ -220,11 +220,20 @@ def lambda_handler(event, context):
     
     inputTemplate, outputTemplate, output_key = create_new_video(videoId, index, bucket_name, sections, vertical, videoName)
 
+    # Gallery uses owner-based authorization. This Lambda writes to DynamoDB
+    # directly (not through AppSync), so it must copy the owner from the parent
+    # History record. Without it, no user can read or delete the item.
+    history_table = dynamodb.Table(os.environ["HISTORY_TABLE_NAME"])
+    history = history_table.get_item(Key={"id": videoId}).get("Item")
+    if not history or not history.get("owner"):
+        raise ValueError(f"History {videoId} not found or has no owner")
+
     table_name = os.environ["GALLERY_TABLE_NAME"]
     gallery_table = dynamodb.Table(table_name)
     timestamp = datetime.now(UTC).isoformat()[:-6]+"Z"
 
     video = {
+        "owner": history["owner"],
         "question": question,
         "id": str(uuid.uuid4()),
         "historyId": videoId,

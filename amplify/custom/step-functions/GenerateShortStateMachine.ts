@@ -27,9 +27,13 @@ export class GenerateShortStateMachine extends Construct {
 
       // lambda
       const createBackgroundFunc = new CreateBackground(this, "CreateBackgroundFunc", {bucket: props.bucket})
-      const mediaConvertTemplateFunc = new MakeShortTemplate(this, "MediaConvertTemplateFunc", {table: props.galleryTable.tableName})
+      const mediaConvertTemplateFunc = new MakeShortTemplate(this, "MediaConvertTemplateFunc", {
+        table: props.galleryTable.tableName,
+        historyTable: props.historyTable.tableName
+      })
 
       props.galleryTable.grantReadWriteData(mediaConvertTemplateFunc.handler)
+      props.historyTable.grantReadData(mediaConvertTemplateFunc.handler)
 
       // definition
 
