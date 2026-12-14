@@ -44,7 +44,7 @@ const schema = a.schema({
     createdAt: a.string()
   })
   .secondaryIndexes((index) => [index('type').sortKeys(['createdAt'])])
-  .authorization((allow) => [allow.authenticated()]),
+  .authorization((allow) => [allow.owner()]),
   
   StageChanged: a.customType({
     videoId: a.string().required(),
