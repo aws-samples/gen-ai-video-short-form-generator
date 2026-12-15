@@ -113,13 +113,13 @@ const VideoUploadComponent: React.FC = () => {
       {tileValue === "upload" && (
         <StorageManager
           acceptedFileTypes={['video/*']}
-          path={`videos/`}
+          path={({ identityId }) => `videos/${identityId}/`}
           maxFileCount={1}
           isResumable
           autoUpload={false}
           processFile={processFile}
           onUploadSuccess={({key})=> {
-            const uuid = key!.split('/')[1];
+            const uuid = key!.split('/')[2];
             navigate(`/history/${uuid}`)
           }}
         />
@@ -129,13 +129,13 @@ const VideoUploadComponent: React.FC = () => {
         <h3>Upload Subtitle</h3>
         <StorageManager
           acceptedFileTypes={['.json']}
-          path={`videos/`}
+          path={({ identityId }) => `videos/${identityId}/`}
           maxFileCount={1}
           isResumable
           autoUpload={false}
           processFile={processFileForSubtitle}
           onUploadSuccess={({key})=> {
-            const uuid = key!.split('/')[1];
+            const uuid = key!.split('/')[2];
             setUuid(uuid)
           }}
         />
@@ -148,13 +148,13 @@ const VideoUploadComponent: React.FC = () => {
         </Alert> :
         <StorageManager
           acceptedFileTypes={['video/*']}
-          path={`videos/`}
+          path={({ identityId }) => `videos/${identityId}/`}
           maxFileCount={1}
           isResumable
           autoUpload={false}
           processFile={processFileForVideo}
           onUploadSuccess={({key})=> {
-            const uuid = key!.split('/')[1];
+            const uuid = key!.split('/')[2];
             navigate(`/history/${uuid}`)
           }}
         />}

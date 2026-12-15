@@ -4,7 +4,7 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks'
 import { Construct } from 'constructs';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
 import { MakeShortTemplate, CreateBackground } from '../resource';
-import { ManagedPolicy, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 
 
 type GenerateShortStateMachineProps = {
@@ -22,8 +22,8 @@ export class GenerateShortStateMachine extends Construct {
       const mediaConvertRole = new Role(this, 'MediaConvertRole', {
         assumedBy: new ServicePrincipal('mediaconvert.amazonaws.com'),
       });
-      mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonAPIGatewayInvokeFullAccess'));
-      mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonS3FullAccess'));
+      // MediaConvert only needs the app bucket.
+      props.bucket.grantReadWrite(mediaConvertRole);
 
       // lambda
       const createBackgroundFunc = new CreateBackground(this, "CreateBackgroundFunc", {bucket: props.bucket})
@@ -41,6 +41,7 @@ export class GenerateShortStateMachine extends Construct {
         parameters: {
           "inputs.$": "States.StringToJson($.inputs)",
           "videoId.$": "$.videoId",
+          "identityId.$": "$.identityId",
           "highlight.$": "$.highlight",
           "bucket_name.$": "$.bucket_name",
           "question.$": "$.question",

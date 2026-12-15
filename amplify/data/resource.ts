@@ -20,6 +20,12 @@ const schema = a.schema({
       numberOfVideos: a.integer().required(),
       theme: a.string().required(),
       videoLength: a.integer().required(),
+      // Cognito identity ID of the uploader. Video files live under
+      // videos/{identityId}/{id}/ in S3. Set once on create; cannot be updated.
+      identityId: a.string().required()
+        .authorization((allow) => [allow.owner().to(['create', 'read', 'delete'])]),
+      // Owners cannot reassign ownership to another user.
+      owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
     })
     .authorization((allow) => [allow.owner()]),
 
@@ -29,6 +35,8 @@ const schema = a.schema({
     duration: a.integer(),
     Question: a.string(),
     Text: a.string(),
+    // Owners cannot reassign ownership to another user.
+    owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
   })
   .identifier(['VideoName', "Index"])
   .authorization((allow) => [allow.owner()]),
@@ -41,7 +49,9 @@ const schema = a.schema({
     text: a.string(),
     history: a.belongsTo('History', 'historyId'),
     type: a.string().default("gallery"),
-    createdAt: a.string()
+    createdAt: a.string(),
+    // Owners cannot reassign ownership to another user.
+    owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
   })
   .secondaryIndexes((index) => [index('type').sortKeys(['createdAt'])])
   .authorization((allow) => [allow.owner()]),
@@ -57,7 +67,10 @@ const schema = a.schema({
       stage: a.integer().required()
     })
     .returns(a.ref("StageChanged"))
-    .authorization((allow) => [allow.authenticated(), allow.guest()])
+    // Called only by the EventBridge rule with its IAM role. Signed-in users
+    // cannot call it. Guest (unauthenticated) identities are disabled in
+    // backend.ts, so this IAM rule admits only non-Cognito IAM principals.
+    .authorization((allow) => [allow.guest()])
     .handler(a.handler.function(publishHandler)),
 
   receive: a.subscription()

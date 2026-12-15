@@ -17,6 +17,15 @@ const backend = defineBackend({
   generateShortFunction,
 });
 
+// Disable self sign-up: only administrators can create users.
+const { cfnUserPool } = backend.auth.resources.cfnResources;
+cfnUserPool.adminCreateUserConfig = {
+  allowAdminCreateUserOnly: true,
+};
+
+// Disable guest (unauthenticated) identities. The app requires sign-in.
+backend.auth.resources.cfnResources.cfnIdentityPool.allowUnauthenticatedIdentities = false;
+
 // Configure base resources
 const s3Bucket = backend.storage.resources.bucket;
 const cfnBucket = s3Bucket.node.defaultChild as CfnBucket;
@@ -149,7 +158,7 @@ new CfnRule(
           name: [s3Bucket.bucketName],
         },
         object: {
-          key: [{ prefix: "*/" }, { suffix: "RAW.mp4" }],
+          key: [{ wildcard: "videos/*/*/RAW.mp4" }],
         },
       },
     },
@@ -186,9 +195,13 @@ generateShortFunc.lambda.addToRolePolicy(
     }),
 )
 
+historyTable.grantReadData(generateShortFunc.lambda)
+s3Bucket.grantRead(generateShortFunc.lambda, "videos/*")
+
 generateShortFunc.cfnResources.cfnFunction.environment = {
   variables: {
     STATE_MACHINE: generateShortStateMachine.stateMachine.stateMachineArn,
     BUCKET_NAME: s3Bucket.bucketName,
+    HISTORY_TABLE_NAME: historyTable.tableName,
   }
 }

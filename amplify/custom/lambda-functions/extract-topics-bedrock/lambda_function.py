@@ -17,7 +17,8 @@ def lambda_handler(event, context):
     table_name = os.environ["HISTORY_TABLE_NAME"]
 
     uuid = event['uuid']
-    source_file_key = f"videos/{uuid}/Transcript.json"
+    identity_id = event['identityId']
+    source_file_key = f"videos/{identity_id}/{uuid}/Transcript.json"
 
     history = dynamodb.Table(table_name)
     video_history = history.get_item(Key={'id': uuid})

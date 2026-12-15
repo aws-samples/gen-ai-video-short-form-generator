@@ -97,7 +97,7 @@ const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
     setTitle(props.title);
 
     getUrl({
-      path: `videos/${props.id}/FHD/${props.tab}-FHD.mp4`,
+      path: ({ identityId }) => `videos/${identityId}/${props.id}/FHD/${props.tab}-FHD.mp4`,
       options: {
         validateObjectExistence: false,
         useAccelerateEndpoint: true 
@@ -107,7 +107,7 @@ const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
     .catch(() => setFetchErr(true));
 
     downloadData({
-      path: `videos/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
+      path: ({ identityId }) => `videos/${identityId}/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
       options: {
         useAccelerateEndpoint: true
       },
@@ -187,7 +187,7 @@ const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
       updateHighlight(props.id, props.tab.toString(), title);
 
       uploadData({
-        path: `videos/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
+        path: ({ identityId }) => `videos/${identityId}/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
         data: subtitlesToVtt(),
         options: {
           useAccelerateEndpoint: true

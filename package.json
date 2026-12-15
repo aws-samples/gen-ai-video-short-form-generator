@@ -12,6 +12,8 @@
   "dependencies": {
     "@aws-amplify/ui-react": "^6.1.14",
     "@aws-amplify/ui-react-storage": "^3.18.5",
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/client-sfn": "^3.1189.0",
     "@cloudscape-design/components": "^3.0.1440",
     "@cloudscape-design/global-styles": "^1.0.73",

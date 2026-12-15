@@ -21,7 +21,8 @@ def lambda_handler(event, context):
     highlight_table_name = os.environ["HIGHLIGHT_TABLE_NAME"]
 
     uuid = event['uuid']
-    source_file_key = f"videos/{uuid}/Transcript.vtt"  # Try English VTT first
+    identity_id = event['identityId']
+    source_file_key = f"videos/{identity_id}/{uuid}/Transcript.vtt"  # Try English VTT first
 
     history = dynamodb.Table(history_table_name)
     video_history = history.get_item(Key={'id': uuid})

@@ -10,8 +10,8 @@ export const handler = async (event) => {
   console.log('Event:', JSON.stringify(event, null, 2));
   
   try {
-    const { uuid, bucket_name } = event;
-    const videoKey = `videos/${uuid}/${uuid}.mp4`;
+    const { uuid, identityId, bucket_name } = event;
+    const videoKey = `videos/${identityId}/${uuid}/${uuid}.mp4`;
     
     // S3 객체 존재 여부 먼저 확인
     try {

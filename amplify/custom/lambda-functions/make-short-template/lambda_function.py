@@ -21,10 +21,10 @@ def convert_timecode_to_seconds(timecode):
     hours, minutes, seconds, frames = map(int, timecode.split(':'))
     return hours * 3600 + minutes * 60 + seconds + frames / 25.0
 
-def create_new_video(uuid, index, bucket_name, sections, vertical, videoName):
-    input_file = f'videos/{uuid}/FHD/{index}-FHD.mp4'
-    subtitle = f'videos/{uuid}/ShortsTranscript/{index}-TranscriptShorts.vtt'
-    output_location = f'videos/{uuid}/Final'
+def create_new_video(identity_id, uuid, index, bucket_name, sections, vertical, videoName):
+    input_file = f'videos/{identity_id}/{uuid}/FHD/{index}-FHD.mp4'
+    subtitle = f'videos/{identity_id}/{uuid}/ShortsTranscript/{index}-TranscriptShorts.vtt'
+    output_location = f'videos/{identity_id}/{uuid}/Final'
     
     InputsTemplates = []
 
@@ -86,7 +86,7 @@ def create_new_video(uuid, index, bucket_name, sections, vertical, videoName):
     
     sections_duration_ms = int(sections_total_duration * 1000 + 40 * (len(sections)-1))
 
-    background_file = f's3://{bucket_name}/videos/{uuid}/background/{index}.png'
+    background_file = f's3://{bucket_name}/videos/{identity_id}/{uuid}/background/{index}.png'
 
     output_key = f"{output_location}/{videoName}"
     
@@ -213,12 +213,13 @@ def lambda_handler(event, context):
     bucket_name = event["bucket_name"]
     sections = event["inputs"]
     videoId = event['videoId']
+    identity_id = event['identityId']
     index = event['highlight']
     vertical = event['inputs'][0]['Vertical']
     question = event['question']
     videoName = event['videoName']
     
-    inputTemplate, outputTemplate, output_key = create_new_video(videoId, index, bucket_name, sections, vertical, videoName)
+    inputTemplate, outputTemplate, output_key = create_new_video(identity_id, videoId, index, bucket_name, sections, vertical, videoName)
 
     # Gallery uses owner-based authorization. This Lambda writes to DynamoDB
     # directly (not through AppSync), so it must copy the owner from the parent

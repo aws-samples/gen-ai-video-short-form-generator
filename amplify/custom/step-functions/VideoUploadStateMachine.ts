@@ -4,7 +4,7 @@ import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks'
 import { Construct } from 'constructs';
 import { Duration } from 'aws-cdk-lib/core';
 import { ITable } from 'aws-cdk-lib/aws-dynamodb';
-import { ManagedPolicy, Role, ServicePrincipal, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam'
+import { Role, ServicePrincipal, PolicyDocument, PolicyStatement } from 'aws-cdk-lib/aws-iam'
 
 import { ExtractTopics, ProcessTopics, ExtractTimeframe, DetectShotChanges } from '../resource';
 
@@ -24,8 +24,8 @@ export class VideoUploadStateMachine extends Construct {
     const mediaConvertRole = new Role(this, 'MediaConvertRole', {
       assumedBy: new ServicePrincipal('mediaconvert.amazonaws.com'),
     });
-    mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonAPIGatewayInvokeFullAccess'));
-    mediaConvertRole.addManagedPolicy(ManagedPolicy.fromAwsManagedPolicyName('AmazonS3FullAccess'));
+    // MediaConvert only needs the app bucket.
+    props.bucket.grantReadWrite(mediaConvertRole);
 
     // Lambda functions
     const extractTopics = new ExtractTopics(this, "ExtractTopicsFunc", {
@@ -76,21 +76,48 @@ export class VideoUploadStateMachine extends Construct {
     };
 
     // Step Functions definition
+    // S3 key layout: videos/{identityId}/{uuid}/RAW.mp4
     const prepareParameters = new sfn.Pass(this, 'PrepareParameters', {
       parameters: {
-        "uuid.$": "States.Format('{}', States.ArrayGetItem(States.StringSplit($.detail.object.key, '/'), 1))",
-        "TranscriptionJobName.$": "States.Format('{}_stepFunction', States.ArrayGetItem(States.StringSplit($.detail.object.key, '/'), 1))",
-        "raw_file_uri.$": "States.Format('s3://{}/{}', $.detail.bucket.name, $.detail.object.key)",
-        "bucket_name.$": "$.detail.bucket.name",
-        "OutputKey.$": "States.Format('videos/{}/Transcript.json', States.ArrayGetItem(States.StringSplit($.detail.object.key, '/'), 1))"
+        "uuid.$": "States.Format('{}', States.ArrayGetItem(States.StringSplit($.detail.object.key, '/'), 2))",
+        "bucket_name.$": "$.detail.bucket.name"
       }
     });
 
-    // Get model ID from History table
+    // Get model ID and identity ID from History table
     const getModelId = new tasks.DynamoGetItem(this, 'GetModelId', {
       table: props.historyTable,
       key: { id: tasks.DynamoAttributeValue.fromString(sfn.JsonPath.stringAt("$.uuid")) },
       resultPath: "$.modelInfo"
+    });
+
+    // Build every S3 path from the identity ID stored on the History record,
+    // never from the uploaded key. Fails if the record has no identityId.
+    const setPaths = new sfn.Pass(this, 'SetPaths', {
+      parameters: {
+        "uuid.$": "$.uuid",
+        "bucket_name.$": "$.bucket_name",
+        "modelInfo.$": "$.modelInfo",
+        "identityId.$": "$.modelInfo.Item.identityId.S",
+        "TranscriptionJobName.$": "States.Format('{}_stepFunction', $.uuid)",
+        "raw_file_uri.$": "States.Format('s3://{}/videos/{}/{}/RAW.mp4', $.bucket_name, $.modelInfo.Item.identityId.S, $.uuid)",
+        "OutputKey.$": "States.Format('videos/{}/{}/Transcript.json', $.modelInfo.Item.identityId.S, $.uuid)"
+      }
+    });
+
+    // Only the History owner's identity can write under videos/{identityId}/,
+    // so the RAW.mp4 must exist there. This stops a user from triggering
+    // processing for another user's History record.
+    const verifyRawObject = new tasks.CallAwsService(this, 'VerifyRawObject', {
+      service: 's3',
+      action: 'headObject',
+      iamAction: 's3:HeadObject',
+      iamResources: [`${props.bucket.bucketArn}/*`],
+      parameters: {
+        "Bucket.$": "$.bucket_name",
+        "Key.$": "States.Format('videos/{}/{}/RAW.mp4', $.identityId, $.uuid)"
+      },
+      resultPath: sfn.JsonPath.DISCARD,
     });
 
     // Start UnifiedReasoningStateMachine for supported models
@@ -98,6 +125,7 @@ export class VideoUploadStateMachine extends Construct {
       stateMachine: sfn.StateMachine.fromStateMachineArn(this, 'UnifiedReasoningStateMachine', process.env.UNIFIED_REASONING_STATE_MACHINE!),
       input: sfn.TaskInput.fromObject({
         "uuid.$": "$.uuid",
+        "identityId.$": "$.identityId",
         "bucket_name.$": "$.bucket_name"
       }),
       integrationPattern: sfn.IntegrationPattern.REQUEST_RESPONSE
@@ -122,7 +150,7 @@ export class VideoUploadStateMachine extends Construct {
       iamResources: ['*'],
       parameters: {
         "Bucket.$": "$.bucket_name",
-        "Key.$": "States.Format('videos/{}/Transcript.json', $.uuid)"
+        "Key.$": "States.Format('videos/{}/{}/Transcript.json', $.identityId, $.uuid)"
       },
       resultPath: sfn.JsonPath.DISCARD,
     });
@@ -191,6 +219,7 @@ export class VideoUploadStateMachine extends Construct {
       itemSelector: {
         "topic.$": "$$.Map.Item.Value",
         "uuid.$": "$.uuid",
+        "identityId.$": "$.identityId",
         "index.$": "$$.Map.Item.Index",
         "bucket_name.$": "$.bucket_name",
       },
@@ -292,7 +321,7 @@ export class VideoUploadStateMachine extends Construct {
       parameters: {
         "FHD_Jobname.$": "States.Format('{}_FHD_{}', $.timeframe_extracted.uuid, $.timeframe_extracted.index)",
         "FHD_SourceKey.$": "States.Format('{}.mp4', $.timeframe_extracted.output_destination)",
-        "FHD_OutputKey.$": "States.Format('videos/{}/ShortsTranscript/{}-TranscriptShorts.json', $.timeframe_extracted.uuid, $.timeframe_extracted.index)"
+        "FHD_OutputKey.$": "States.Format('videos/{}/{}/ShortsTranscript/{}-TranscriptShorts.json', $.identityId, $.timeframe_extracted.uuid, $.timeframe_extracted.index)"
       },
       resultPath: "$.FHD_Job"
     });
@@ -338,6 +367,8 @@ export class VideoUploadStateMachine extends Construct {
     // Definition body
     const definitionBody = prepareParameters
       .next(getModelId)
+      .next(setPaths)
+      .next(verifyRawObject)
       .next(checkModelId);
 
     // Continue with video upload flow
@@ -396,6 +427,7 @@ export class VideoUploadStateMachine extends Construct {
         lambdaFunction: detectShotChanges.handler,
         payload: sfn.TaskInput.fromObject({
           "uuid.$": "$.uuid",
+          "identityId.$": "$.identityId",
           "bucket_name.$": "$.bucket_name"
         }),
         resultPath: "$.shotChangesResult"

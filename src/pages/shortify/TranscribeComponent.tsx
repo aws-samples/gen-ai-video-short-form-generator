@@ -18,7 +18,7 @@ const TranscribeComponent: React.FC<TranscribeComponentProps> = (props) => {
 
   useEffect(() => {
     downloadData({
-      path: `videos/${props.id}/Transcript.json`,
+      path: ({ identityId }) => `videos/${identityId}/${props.id}/Transcript.json`,
       options: {
         useAccelerateEndpoint: true
       },

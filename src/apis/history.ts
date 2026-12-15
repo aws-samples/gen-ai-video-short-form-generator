@@ -1,4 +1,5 @@
 import { generateClient } from 'aws-amplify/data';
+import { fetchAuthSession } from 'aws-amplify/auth';
 import type { Schema } from '../../amplify/data/resource';
 
 export const client = generateClient<Schema>({authMode: 'userPool'});
@@ -28,6 +29,11 @@ export const createHistory = async (
   theme: string = "general",
   videoLength: number = 60
 ) => {
+  const { identityId } = await fetchAuthSession();
+  if (!identityId) {
+    throw new Error("No identity ID in the current session");
+  }
+
   const { data: newHistory } = await client.models.History.create({ 
     videoName,
     modelID,
@@ -35,7 +41,8 @@ export const createHistory = async (
     stage: 0,
     numberOfVideos,
     theme,
-    videoLength
+    videoLength,
+    identityId
   });
 
   return newHistory;
