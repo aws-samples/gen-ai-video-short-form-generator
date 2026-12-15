@@ -139,14 +139,14 @@ CONSTRAINTS:
    - Include start and end timestamps for each segment
 
 OUTPUT FORMAT:
-<thought>
+<analysis>
 - Analyze each selected segment for:
   * Theme alignment and relevance
   * Coherence and standalone value
   * Engagement potential
   * Appropriate length ({video_length} seconds target)
   * Natural break points
-</thought>
+</analysis>
 
 <JSON>
 {{
@@ -184,59 +184,24 @@ CRITICAL NOTES:
     system_prompts = [{"text": f"You are an AI assistant that extracts {theme}-focused segments from video transcripts for short-form content."}]
 
     try:
-        if modelID == 'us.anthropic.claude-3-7-sonnet-20250219-v1:0':
-            config = {
-                "max_tokens": 64000,
-                "thinking": {
-                    "type": "enabled",
-                    "budget_tokens": 60000
-                }
-            }
-            response = bedrock_runtime.converse(
-                modelId=modelID,
-                messages=messages,
-                additionalModelRequestFields=config
-            )
+        response = bedrock_runtime.converse(
+            modelId=modelID,
+            messages=messages,
+            system=system_prompts,
+            inferenceConfig={"maxTokens": 32000}
+        )
 
-            print(response)
-            content_blocks = response["output"]["message"]["content"]
+        # Claude models refuse prompts that ask for raw reasoning in
+        # <thought> tags and return no content with this stop reason.
+        if response.get("stopReason") == "content_filtered":
+            raise Exception(f"Model {modelID} response was content filtered")
 
-            reasoning = ''
-            text = ''
+        text = ''
+        for chunk in response["output"]["message"]["content"]:
+            if "text" in chunk:
+                text = chunk["text"]
 
-            print(content_blocks)
-            
-            for chunk in content_blocks:
-                if "text" in chunk:
-                    text = chunk["text"]
-
-            print(f"Response text: {text}")
-
-        elif modelID == "us.deepseek.r1-v1:0":
-            config = {
-                "temperature": 0,
-                "maxTokens": 32768
-            }
-            response = bedrock_runtime.converse(
-                modelId=modelID,
-                messages=messages,
-                system=system_prompts,
-                inferenceConfig=config
-            )
-
-            content_blocks = response['output']["message"]["content"]
-
-            reasoning = ''
-            text = ''
-            
-            for chunk in content_blocks:
-                if "text" in chunk:
-                    text = chunk["text"]
-                elif "reasoningContent" in chunk:
-                    reasoning = chunk["reasoningContent"]["reasoningText"]
-
-            print(f"Response text: {text}")
-            print(f"Reasoning: {reasoning}")
+        print(f"Response text: {text}")
 
         # Extract JSON from the response text
         start_idx = text.find('{')
