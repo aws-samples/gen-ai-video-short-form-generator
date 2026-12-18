@@ -21,7 +21,7 @@ export class DetectShotChanges extends Construct {
     this.handler = new Function(this, 'DetectShotChanges', {
       code: Code.fromAsset(path.join(path.dirname(fileURLToPath(import.meta.url)), '../lambda-functions/detect-shot-changes')),
       handler: 'index.handler',
-      runtime: Runtime.NODEJS_18_X,
+      runtime: Runtime.NODEJS_22_X,
       timeout: Duration.minutes(15),
       environment: {
         HISTORY_TABLE: props.historyTable.tableName,

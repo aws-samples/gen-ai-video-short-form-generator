@@ -3,7 +3,6 @@ import json
 import boto3
 import botocore
 import os
-import time
 
 dynamodb = boto3.resource('dynamodb')
 bedrock = boto3.client(
@@ -90,13 +89,13 @@ CONSTRAINTS:
 7. Language: Maintain the original language (English/Korean/Japanese/etc.)
 
 OUTPUT FORMAT:
-<thought>
+<analysis>
 - Selection rationale and theme alignment
 - Coherence verification
 - Overlap check with other topics
 - Estimated speaking duration
 - Theme relevance analysis
-</thought>
+</analysis>
 
 <JSON>
 {{
@@ -112,13 +111,13 @@ The pyramids of Egypt are ancient monumental structures. Most were built during 
 </script>
 <Topic>Egyptian Pyramids</Topic>
 <Theme>historical</Theme>
-<thought>
+<analysis>
 - Selected key historical information about pyramids
 - Content forms coherent narrative about basic pyramid facts
 - Avoids overlap with specific pharaoh histories
 - Estimated duration: 25 seconds (50 words)
 - Strong alignment with historical theme
-</thought>
+</analysis>
 <JSON>
 {{
 "VideoTitle": "The Magnificent Pyramids of Ancient Egypt",
@@ -161,9 +160,6 @@ IMPORTANT:
             inferenceConfig=inference_config
         )
 
-        if modelID == "anthropic.claude-3-sonnet-20240229-v1:0":
-            time.sleep(60)
-        
         response_text = response['output']['message']['content'][0]['text']
         
         print(response_text)

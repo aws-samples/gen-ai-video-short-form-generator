@@ -17,8 +17,8 @@ const VideoUploadComponent: React.FC = () => {
   const [tileValue, setTileValue] = useState("upload");
   const [uuid, setUuid] = useState("");
   const [selectedModel, setSelectedModel] = useState({
-    label: "Claude 3.7 Sonnet",
-    value: "us.anthropic.claude-3-7-sonnet-20250219-v1:0",
+    label: "Claude Sonnet 5.5",
+    value: "us.anthropic.claude-sonnet-5-5",
   });
   const [numberOfVideos, setNumberOfVideos] = useState("1");
   const [theme, setTheme] = useState("");
@@ -113,13 +113,13 @@ const VideoUploadComponent: React.FC = () => {
       {tileValue === "upload" && (
         <StorageManager
           acceptedFileTypes={['video/*']}
-          path={`videos/`}
+          path={({ identityId }) => `videos/${identityId}/`}
           maxFileCount={1}
           isResumable
           autoUpload={false}
           processFile={processFile}
           onUploadSuccess={({key})=> {
-            const uuid = key!.split('/')[1];
+            const uuid = key!.split('/')[2];
             navigate(`/history/${uuid}`)
           }}
         />
@@ -129,13 +129,13 @@ const VideoUploadComponent: React.FC = () => {
         <h3>Upload Subtitle</h3>
         <StorageManager
           acceptedFileTypes={['.json']}
-          path={`videos/`}
+          path={({ identityId }) => `videos/${identityId}/`}
           maxFileCount={1}
           isResumable
           autoUpload={false}
           processFile={processFileForSubtitle}
           onUploadSuccess={({key})=> {
-            const uuid = key!.split('/')[1];
+            const uuid = key!.split('/')[2];
             setUuid(uuid)
           }}
         />
@@ -148,13 +148,13 @@ const VideoUploadComponent: React.FC = () => {
         </Alert> :
         <StorageManager
           acceptedFileTypes={['video/*']}
-          path={`videos/`}
+          path={({ identityId }) => `videos/${identityId}/`}
           maxFileCount={1}
           isResumable
           autoUpload={false}
           processFile={processFileForVideo}
           onUploadSuccess={({key})=> {
-            const uuid = key!.split('/')[1];
+            const uuid = key!.split('/')[2];
             navigate(`/history/${uuid}`)
           }}
         />}

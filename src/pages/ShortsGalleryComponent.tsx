@@ -117,7 +117,7 @@ const ShortsGallery: React.FC<ShortsGalleryProps> = () => {
         try {
           // Try to get a thumbnail or poster for the video
           const file = await getUrl({
-            path: `videos/${item.historyId}/Final/${item.highlightId}.0000000.jpg`, // assuming thumbnails are stored in this format
+            path: ({ identityId }) => `videos/${identityId}/${item.historyId}/Final/${item.highlightId}.0000000.jpg`, // assuming thumbnails are stored in this format
             options: {
               validateObjectExistence: true,
               useAccelerateEndpoint: true,

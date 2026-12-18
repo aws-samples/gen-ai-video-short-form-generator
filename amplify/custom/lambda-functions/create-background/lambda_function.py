@@ -47,6 +47,7 @@ def get_text_dimensions(text, font):
 def lambda_handler(event, context):
     bucket_name = event["bucket_name"]   
     uuid = event['videoId']
+    identity_id = event['identityId']
     index = event['highlight']
     question = event['question']
     vertical = event['inputs'][0]['Vertical']
@@ -64,7 +65,7 @@ def lambda_handler(event, context):
         image_height = 1920
         initial_text_size = 84
     
-    destination_dir = f'videos/{uuid}/background'
+    destination_dir = f'videos/{identity_id}/{uuid}/background'
     
     # Load and resize base image
     response_image = s3.get_object(Bucket=bucket_name, Key=source_key)['Body'].read()

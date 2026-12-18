@@ -3,7 +3,8 @@ import { Construct } from 'constructs';
 import { Duration } from 'aws-cdk-lib/core';
 
 type MakeShortTemplateProps = {
-  table: string
+  table: string,
+  historyTable: string
 };
 
 export class MakeShortTemplate extends Construct {
@@ -18,7 +19,8 @@ export class MakeShortTemplate extends Construct {
       handler: 'lambda_function.lambda_handler',
       timeout: Duration.seconds(60),
       environment: {
-        GALLERY_TABLE_NAME: props.table
+        GALLERY_TABLE_NAME: props.table,
+        HISTORY_TABLE_NAME: props.historyTable
       }
     });
   

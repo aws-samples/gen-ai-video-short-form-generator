@@ -12,7 +12,12 @@ import {
   Link
 } from '@cloudscape-design/components';
 import { useNavigate } from 'react-router-dom';
-import ReactPlayer from 'react-player';
+import ReactPlayerModule from 'react-player';
+
+// react-player v2 is CommonJS; Vite 8 may hand back the module object
+// instead of the component for a default import.
+const ReactPlayer = ((ReactPlayerModule as unknown as { default?: typeof ReactPlayerModule }).default
+  ?? ReactPlayerModule);
 import { animated, useSpring } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
 import { downloadData, getUrl, uploadData,  } from 'aws-amplify/storage';
@@ -65,7 +70,7 @@ type AspectRatio = '1:1' | '9:12';
 const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
 
   const navigate = useNavigate();
-  const playerRef = useRef<ReactPlayer>(null);
+  const playerRef = useRef<ReactPlayerModule>(null);
   const [played, setPlayed] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1');
@@ -97,7 +102,7 @@ const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
     setTitle(props.title);
 
     getUrl({
-      path: `videos/${props.id}/FHD/${props.tab}-FHD.mp4`,
+      path: ({ identityId }) => `videos/${identityId}/${props.id}/FHD/${props.tab}-FHD.mp4`,
       options: {
         validateObjectExistence: false,
         useAccelerateEndpoint: true 
@@ -107,7 +112,7 @@ const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
     .catch(() => setFetchErr(true));
 
     downloadData({
-      path: `videos/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
+      path: ({ identityId }) => `videos/${identityId}/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
       options: {
         useAccelerateEndpoint: true
       },
@@ -187,7 +192,7 @@ const ShortifyComponent =  forwardRef((props: ShortifyComponentProps, ref) => {
       updateHighlight(props.id, props.tab.toString(), title);
 
       uploadData({
-        path: `videos/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
+        path: ({ identityId }) => `videos/${identityId}/${props.id}/ShortsTranscript/${props.tab}-TranscriptShorts.vtt`,
         data: subtitlesToVtt(),
         options: {
           useAccelerateEndpoint: true

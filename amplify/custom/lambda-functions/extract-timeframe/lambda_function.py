@@ -157,9 +157,9 @@ def find_timeframes_for_script(highlight_script, json_content):
 def preprocess_text(text):
     return ' '.join(text.lower().split())
 
-def extract_scripts_with_timestamps(uuid):
+def extract_scripts_with_timestamps(identity_id, uuid):
     try:
-        json_object = s3.get_object(Bucket=BUCKET_NAME, Key=f'videos/{uuid}/Transcript.json')
+        json_object = s3.get_object(Bucket=BUCKET_NAME, Key=f'videos/{identity_id}/{uuid}/Transcript.json')
         json_content = json.load(json_object['Body'])
         return json_content
     except KeyError as e:
@@ -185,14 +185,15 @@ def preprocess_highlight_script(highlight_script):
 def lambda_handler(event, context):
     try:
         uuid = event['uuid']
+        identity_id = event['identityId']
         index = str(event['index'])
         
         logger.info(f"Processing request for UUID: {uuid}, Index: {index}")
 
         shorts_table = dynamodb.Table(HIGHLIGHT_TABLE_NAME)
 
-        raw_file_path = f's3://{BUCKET_NAME}/videos/{uuid}/RAW.mp4'
-        output_destination = f's3://{BUCKET_NAME}/videos/{uuid}/FHD/{index}-FHD'
+        raw_file_path = f's3://{BUCKET_NAME}/videos/{identity_id}/{uuid}/RAW.mp4'
+        output_destination = f's3://{BUCKET_NAME}/videos/{identity_id}/{uuid}/FHD/{index}-FHD'
 
         response = shorts_table.get_item(Key={'VideoName': uuid, 'Index': index})
         item = response.get('Item')
@@ -203,7 +204,7 @@ def lambda_handler(event, context):
         highlight_script = preprocess_highlight_script(item.get("Text", ""))
         logger.debug(f"Preprocessed highlight script: {highlight_script}")
 
-        json_content = extract_scripts_with_timestamps(uuid)
+        json_content = extract_scripts_with_timestamps(identity_id, uuid)
         logger.debug(f"Extracted transcript content for UUID: {uuid}")
 
         timeframes = find_timeframes_for_script(highlight_script, json_content)

@@ -22,18 +22,18 @@ export class GenerateShortStateMachine extends Construct {
       const mediaConvertRole = new Role(this, 'MediaConvertRole', {
         assumedBy: new ServicePrincipal('mediaconvert.amazonaws.com'),
       });
-      mediaConvertRole.addManagedPolicy({
-        managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonAPIGatewayInvokeFullAccess'
-      });
-      mediaConvertRole.addManagedPolicy({
-        managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonS3FullAccess'
-      });
+      // MediaConvert only needs the app bucket.
+      props.bucket.grantReadWrite(mediaConvertRole);
 
       // lambda
       const createBackgroundFunc = new CreateBackground(this, "CreateBackgroundFunc", {bucket: props.bucket})
-      const mediaConvertTemplateFunc = new MakeShortTemplate(this, "MediaConvertTemplateFunc", {table: props.galleryTable.tableName})
+      const mediaConvertTemplateFunc = new MakeShortTemplate(this, "MediaConvertTemplateFunc", {
+        table: props.galleryTable.tableName,
+        historyTable: props.historyTable.tableName
+      })
 
       props.galleryTable.grantReadWriteData(mediaConvertTemplateFunc.handler)
+      props.historyTable.grantReadData(mediaConvertTemplateFunc.handler)
 
       // definition
 
@@ -41,6 +41,7 @@ export class GenerateShortStateMachine extends Construct {
         parameters: {
           "inputs.$": "States.StringToJson($.inputs)",
           "videoId.$": "$.videoId",
+          "identityId.$": "$.identityId",
           "highlight.$": "$.highlight",
           "bucket_name.$": "$.bucket_name",
           "question.$": "$.question",

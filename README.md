@@ -20,11 +20,20 @@ https://github.com/user-attachments/assets/8c5d65b0-7b30-42c6-9ef4-b47da08f07b4
 
 2. Install [AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html#getting_started_install) & CDK [Bootstrap](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html#bootstrapping-howto) (for the first time)
 
-3. [Manage Model Access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)
+3. Check Amazon Bedrock model access
+
+Models are enabled by default and subscribed automatically on first use. Make sure your IAM role has the `aws-marketplace:Subscribe`, `aws-marketplace:Unsubscribe` and `aws-marketplace:ViewSubscriptions` permissions and your account has a valid payment method. See [Access Amazon Bedrock foundation models](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html).
 
 > [!IMPORTANT]
-> - The application uses Amazon Bedrock in the **us-west-2** region. Please allow model access in **us-west-2**.
-> - The application only supports models from Anthropic Claude 3.0 and above **(3.0 Haiku, 3.0 Sonnet, 3.0 Opus, 3.5 Sonnet)**.
+> - The application calls Amazon Bedrock in the **us-west-2** region.
+> - The application supports these models: **Claude Sonnet 5.5, Claude Opus 5.5, Claude Haiku 5.5, DeepSeek V3.2, Amazon Nova 2 Lite and Amazon Nova Pro**.
+
+### Version 3 Update (12/2026)
+1. Each user can only access their own data and video files (see [Access Model](#access-model))
+2. Self sign-up and guest access are disabled. Administrators create users
+3. Updated the selectable models to Claude 5.5, DeepSeek V3.2 and Amazon Nova
+4. Upgraded dependencies to resolve `npm audit` findings
+5. Data created by earlier versions is not visible after upgrading (see [Upgrading from an Earlier Version](#upgrading-from-an-earlier-version))
 
 ### Version 2 Update (10/31/24)
 1. Revised and Improved Prompt for extracting and processing topics
@@ -58,7 +67,18 @@ npx ampx sandbox
 > - It takes about 10 minutes to deploy.
 > - Do not terminate the sandbox environment while running the front-end application.
 
-4. Run frontend app
+4. Create a user
+
+Self sign-up is disabled. Create users with the AWS CLI. Find the user pool ID in `amplify_outputs.json` (`auth.user_pool_id`).
+
+```sh
+aws cognito-idp admin-create-user --region <region> --user-pool-id <user-pool-id> \
+  --username <email> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
+```
+
+Cognito emails a temporary password. You set a new password at first sign-in.
+
+5. Run frontend app
 
 ```sh
 npm run dev
@@ -67,6 +87,27 @@ npm run dev
 ### Amplify Deployment
 
 Create your own repository and follow [Amplify deployment steps](https://docs.amplify.aws/react/start/quickstart/#2-deploy-the-starter-app)
+
+> [!NOTE]
+> If the Amplify Hosting build fails at `npm ci` with "Missing ... from lock file", change the install command in the build settings to `npm install`.
+
+After deployment, create users as described in step 4 of [Sandbox Deployment](#sandbox-deployment).
+
+## Access Model
+
+- Each user can only see and change their own data. History, Highlight and Gallery records use owner-based authorization, and owners cannot reassign ownership.
+- Video files are stored under `videos/{identityId}/{videoId}/` in S3. Each user can only access their own folder.
+- Self sign-up and guest (unauthenticated) access are disabled.
+- Only the EventBridge rule can call the `publish` mutation that sends processing stage updates.
+
+## Upgrading from an Earlier Version
+
+Data created before Version 3 is not visible after you upgrade:
+- Gallery items have no `owner` field.
+- History records have no `identityId` field.
+- Video files are stored under the old `videos/{videoId}/` path.
+
+There is no automatic migration. We recommend deleting the old sandbox or app and processing your videos again.
 
 ## Clean Up
 

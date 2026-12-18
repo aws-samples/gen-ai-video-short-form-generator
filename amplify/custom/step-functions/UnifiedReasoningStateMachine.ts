@@ -24,12 +24,8 @@ export class UnifiedReasoningStateMachine extends Construct {
     const mediaConvertRole = new Role(this, 'MediaConvertRole', {
       assumedBy: new ServicePrincipal('mediaconvert.amazonaws.com'),
     });
-    mediaConvertRole.addManagedPolicy({
-      managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonAPIGatewayInvokeFullAccess'
-    });
-    mediaConvertRole.addManagedPolicy({
-      managedPolicyArn: 'arn:aws:iam::aws:policy/AmazonS3FullAccess'
-    });
+    // MediaConvert only needs the app bucket.
+    props.bucket.grantReadWrite(mediaConvertRole);
 
     // Lambda functions
     const unifiedReasoning = new UnifiedReasoning(this, "UnifiedReasoningFunc", {
@@ -67,10 +63,11 @@ export class UnifiedReasoningStateMachine extends Construct {
     const prepareParameters = new sfn.Pass(this, 'PrepareParameters', {
       parameters: {
         "uuid.$": "$.uuid",
+        "identityId.$": "$.identityId",
         "bucket_name.$": "$.bucket_name",
         "TranscriptionJobName.$": "States.Format('{}_stepFunction', $.uuid)",
-        "raw_file_uri.$": "States.Format('s3://{}/videos/{}/RAW.mp4', $.bucket_name, $.uuid)",
-        "OutputKey.$": "States.Format('videos/{}/Transcript.json', $.uuid)"
+        "raw_file_uri.$": "States.Format('s3://{}/videos/{}/{}/RAW.mp4', $.bucket_name, $.identityId, $.uuid)",
+        "OutputKey.$": "States.Format('videos/{}/{}/Transcript.json', $.identityId, $.uuid)"
       }
     });
 
@@ -81,7 +78,7 @@ export class UnifiedReasoningStateMachine extends Construct {
       iamResources: ['*'],
       parameters: {
         "Bucket.$": "$.bucket_name",
-        "Key.$": "States.Format('videos/{}/Transcript.vtt', $.uuid)"  // Check for English VTT
+        "Key.$": "States.Format('videos/{}/{}/Transcript.vtt', $.identityId, $.uuid)"  // Check for English VTT
       },
       resultPath: sfn.JsonPath.DISCARD,
     });
@@ -136,9 +133,10 @@ export class UnifiedReasoningStateMachine extends Construct {
       parameters: {
         "highlight.$": "$$.Map.Item.Value",
         "uuid.$": "$.uuid",
+        "identityId.$": "$.identityId",
         "bucket_name.$": "$.bucket_name",
-        "raw_file_path.$": "States.Format('s3://{}/videos/{}/RAW.mp4', $.bucket_name, $.uuid)",
-        "output_destination.$": "States.Format('s3://{}/videos/{}/FHD/{}-FHD', $.bucket_name, $.uuid, $$.Map.Item.Value.index)"
+        "raw_file_path.$": "States.Format('s3://{}/videos/{}/{}/RAW.mp4', $.bucket_name, $.identityId, $.uuid)",
+        "output_destination.$": "States.Format('s3://{}/videos/{}/{}/FHD/{}-FHD', $.bucket_name, $.identityId, $.uuid, $$.Map.Item.Value.index)"
       },
       resultPath: sfn.JsonPath.DISCARD
     });
@@ -220,7 +218,7 @@ export class UnifiedReasoningStateMachine extends Construct {
       parameters: {
         "FHD_Jobname.$": "States.Format('{}_FHD_{}', $.uuid, $.highlight.index)",
         "FHD_SourceKey.$": "States.Format('{}.mp4', $.output_destination)",
-        "FHD_OutputKey.$": "States.Format('videos/{}/ShortsTranscript/{}-TranscriptShorts.json', $.uuid, $.highlight.index)"
+        "FHD_OutputKey.$": "States.Format('videos/{}/{}/ShortsTranscript/{}-TranscriptShorts.json', $.identityId, $.uuid, $.highlight.index)"
       },
       resultPath: "$.FHD_Job"
     });
@@ -297,6 +295,7 @@ export class UnifiedReasoningStateMachine extends Construct {
               "timeframes.$": "$.highlight.timeframes"
             },
             "uuid.$": "$.uuid",
+            "identityId.$": "$.identityId",
             "bucket_name.$": "$.bucket_name",
             "raw_file_path.$": "$.raw_file_path",
             "output_destination.$": "$.output_destination"
